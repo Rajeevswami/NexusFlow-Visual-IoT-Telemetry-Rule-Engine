@@ -54,7 +54,7 @@ async function finalize(id, result, previousAttempts = 0) {
     const updated = await DeliveryLog.findByIdAndUpdate(id, {
       $set: { status: result.status, attempts: previousAttempts + result.attempts, responseCode: result.responseCode ?? null,
         error: result.error ?? null, completedAt: new Date() },
-    }, { new: true }).lean();
+    }, { returnDocument: 'after' }).lean();
     if (!updated) return result;
     await updateAlertStatus(updated.alertId);
     const data = deliveryDto(updated);
@@ -143,7 +143,7 @@ export async function retryDelivery(id) {
   // Atomic claim prevents two clicks from sending the same failed delivery twice.
   const claimed = await DeliveryLog.findOneAndUpdate({ _id: id, status: 'failed' }, {
     $set: { status: 'pending', error: null, completedAt: null, responseCode: null },
-  }, { new: true }).select('+request').lean();
+  }, { returnDocument: 'after' }).select('+request').lean();
   if (!claimed) throw httpError(409, 'Delivery is already being retried.');
   await updateAlertStatus(claimed.alertId);
   broadcastDelivery(deliveryDto(claimed));

@@ -51,7 +51,7 @@ export async function startDemo({ durationSeconds = 120 } = {}) {
     try { const resolved = await resolveWebhookUrl(env.demoWebhookUrl); resolved.httpAgent.destroy(); resolved.httpsAgent.destroy(); }
     catch (error) { throw httpError(409, `${error.message} For the local demo set ALLOW_PRIVATE_WEBHOOKS=true and DEMO_WEBHOOK_URL to the server's mock receiver.`); }
     const template = getTemplates()[0];
-    const graph = await Graph.findOneAndUpdate({ templateKey: template.key }, { $set: template.graph }, { upsert: true, new: true, runValidators: true }).lean();
+    const graph = await Graph.findOneAndUpdate({ templateKey: template.key }, { $set: template.graph }, { upsert: true, returnDocument: 'after', runValidators: true }).lean();
     if (!graph) throw httpError(500, 'The demo template could not be prepared.');
     const graphId = String(graph._id);
     await activeGraphManager.activate(graphId);
