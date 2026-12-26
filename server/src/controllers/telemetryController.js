@@ -17,10 +17,6 @@ import { extractInsertedDocs } from '../utils/mongoErrors.js';
  * the rule engine — reporting a 500 and silently dropping them would both lose data
  * and stop the rules from ever seeing it.
  */
-function extractInserted(error) {
-  return extractInsertedDocs(error);
-}
-
 async function insertAndAccept(readings, res) {
   let inserted;
   try {
@@ -28,7 +24,7 @@ async function insertAndAccept(readings, res) {
     // Mongoose hydration/validation pass on this high-throughput path.
     inserted = await Telemetry.insertMany(readings, { ordered: false, lean: true });
   } catch (error) {
-    const partial = extractInserted(error);
+    const partial = extractInsertedDocs(error);
     if (partial.length === 0) throw error; // nothing is durable: report the real failure
     inserted = partial;
     logger.warn({ err: error, requested: readings.length, accepted: partial.length },

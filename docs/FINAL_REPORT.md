@@ -423,7 +423,7 @@ npm run test:unit              # Vitest: validator, operators, compiler, executo
 npm run test:coverage          # the same suite plus the coverage summary
 
 # 3 — the HTTP / WebSocket / security suites (no database needed)
-npm run test:http              # node --test: 9 suites
+npm run test:http              # node --test: 20 tests, 5 skipped without a database
 
 # 4 — everything, including the database-gated integration and end-to-end suites
 #     Needs internet access to download a throwaway MongoDB binary once.
@@ -447,20 +447,31 @@ npm run benchmark -- --duration 45 --target 5000
 npm run storage-report
 npm run rule-latency -- --samples 50
 
-# 8 — copy the numbers into docs/PERFORMANCE_REPORT.md and remove the ‹…› markers
+# 8 — Phase 1 gate harness: one PASS/FAIL line per gate item, including the real
+#     listCollections document proving type "timeseries"
+npm run gate1
+
+# 9 — copy the numbers into docs/PERFORMANCE_REPORT.md and remove the ‹…› markers
 ```
 
-Expected result: the unit suite is green with no skipped files, the HTTP suites report
-`# fail 0`, the client smoke tests are green, the Docker demo works from the README's
+Expected result: the unit suite is green, the HTTP suites report `# fail 0` (the 5 database-gated
+tests run instead of skipping once `TEST_MONGODB_URI` is set), the client smoke tests are green, the Docker demo works from the README's
 quick-start, and the three performance scripts each print a table plus a JSON summary line
 that can be pasted straight into the performance report.
 
 The full test surface currently reported by these commands:
 
-| Suite | Result |
+| Suite | Result (2026-12-26, Node 22.22.3) |
 |---|---|
-| `server` unit (Vitest) | 9 files / 83 tests pass |
-| `server` HTTP/WebSocket/security (`node --test`) | 9 suites, `# fail 0` |
-| `client` logic (`node --test`) | 1 suite pass |
-| `client` smoke (Vitest + React Testing Library) | 4 tests pass |
-| Coverage | statements / branches / functions / lines above the configured thresholds |
+| `server` unit (Vitest) | 10 files / **92 tests pass** (7.6 s) |
+| `server` HTTP/WebSocket/security (`node --test`) | 20 tests: 15 pass, **5 skipped without a DB** |
+| `client` logic (`node --test`) | 1 test pass (71 ms) |
+| `client` smoke (Vitest + React Testing Library) | 4 tests pass (~2.9 s) |
+| E2E checker contract (`scripts/e2eCheck.test.js`) | 3 tests pass (fake fixture) |
+| Coverage (unit suites only) | statements 44.30 %, branches 44.31 %, functions 42.36 %, lines 47.34 % |
+| Client build | 10.78 s, 0 errors |
+| Dependency advisories | 0 server / 0 client after the 2026-12-26 fixes |
+
+Database, Docker and browser gates were **not** run in the environment where this branch was
+prepared (no MongoDB binary can be downloaded there, no container engine, no browser). Those rows
+are open in [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md), not silently green.

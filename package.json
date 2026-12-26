@@ -22,7 +22,8 @@
     "test:coverage": "npm --prefix server run test:coverage",
     "test:db": "npm --prefix server run test:db",
     "test:all": "npm run test:coverage && npm test && npm run build",
-    "test:e2e-script": "node --test scripts/e2eCheck.test.js"
+    "test:e2e-script": "node --test scripts/e2eCheck.test.js",
+    "gate1": "npm --prefix server run gate1"
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"

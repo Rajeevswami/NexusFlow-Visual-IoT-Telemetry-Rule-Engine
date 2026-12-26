@@ -61,7 +61,7 @@ for a credential-free demo; arbitrary webhook targets can still send data off-ma
 |---|---|
 | `docs/screenshots/alerts-delivery.png` (capture pending) | `docs/screenshots/canvas-glow.png` (capture pending) |
 
-**Stack:** Node 22.22.2+ (22.x), Express, MongoDB 5.0+ (time-series), Mongoose, RxJS, WebSocket, React, Vite, React Flow, Recharts and Dagre.
+**Stack:** Node 22.22.2+ (22.x), Express, MongoDB 5.0+ (time-series), Mongoose 9, RxJS, WebSocket, React, Vite, React Flow, Recharts and Dagre.
 
 ## Quick start: Docker demo
 
@@ -176,6 +176,7 @@ npm run seed             # devices + template graphs + history
 npm run bootstrap        # the same, plus flag the primary rule active
 npm run simulate -- --devices 10 --interval 1000 --transport http --spikes 0.04
 npm run engine-check     # end-to-end PASS/FAIL against a running server
+npm run gate1            # Phase 1 gate: time-series proof, ingestion, save/reload (needs a DB)
 
 # Client
 cd ../client
@@ -189,6 +190,7 @@ Everything from the repository root:
 npm test        # runs the server and client suites in sequence
 npm run test:coverage
 npm run build
+npm run gate1   # Phase 1 gate harness against a running API + MongoDB
 ```
 
 The unit suite covers the validator, the operators, the stream compiler, the webhook
@@ -203,12 +205,20 @@ Benchmark results depend on hardware and configuration; no throughput guarantee 
 
 ## Day 6 verification and live E2E
 
-On 2026-11-16, Node 22.22.3/npm 10.9.8: installs, unit/HTTP tests without a DB,
-client build and both coverage commands passed. Server: 84 unit tests plus 15 HTTP
-tests passed, **5 Mongo-backed tests skipped**. Client: 1 logic + 4 smoke tests passed. Three checker contract tests also pass against
-a fake HTTP/WebSocket fixture; they do not verify the real application stack.
-Both dependency audits report zero advisories at this check (not a security guarantee).
-See [FIXES_LOG](docs/FIXES_LOG.md) for evidence, causes and outstanding gates.
+On 2026-12-26, Node 22.22.3/npm 10.9.8: installs, unit/HTTP tests without a DB,
+client build and both coverage commands passed. Server: **92 unit tests** plus 15 HTTP
+tests passed, **5 Mongo-backed tests skipped**; client: 1 logic + 4 smoke tests; three checker
+contract tests pass against a fake HTTP/WebSocket fixture (they do not verify the real stack).
+Coverage of the unit suites: 44.30 % statements, 44.31 % branches, 42.36 % functions, 47.34 %
+lines (the HTTP/DB suites are not part of that v8 run — see
+[PERFORMANCE_REPORT.md](docs/PERFORMANCE_REPORT.md) §1.2).
+
+The dependency audit of that day first reported **4 server advisories (2 critical, 1 high,
+1 moderate) and 1 client advisory** — MongoDB driver SRV/OIDC issues, a `ws` pong-flood DoS and an
+`axios` base-URL bypass. They were fixed by moving to `mongoose@9.13.6` (driver `mongodb@7.9.1`),
+`ws@8.23.4` and `axios@1.23.0`, plus the one real breakage of that major upgrade (`new: true` →
+`returnDocument: 'after'`). Both audits now report **0 vulnerabilities** (not a security
+guarantee). Details, evidence and residual risk: [AUDIT_REPORT.md](docs/AUDIT_REPORT.md).
 
 Against a **disposable local demo database**, with the server running and mock flags
 above enabled (the check creates telemetry/audit records and deletes its test graph):
@@ -230,7 +240,9 @@ Only run against mock providers: the script cannot override a running server's p
 It does not prove visual animation, a browser reload, or process-restart persistence.
 
 Manual release gates:
-1. Build/save the exact graph in the editor, reload, Load, and inspect all five node settings and four edges.
+1. Build/save the exact graph in the editor, reload, Load, and inspect all five node settings and four edges
+   (the `turbine-overheat` template: sensor → moving average → threshold → SMS + webhook;
+   `server/samples/turbine-graph.json` is the 4-node variant).
 2. Activate, enable Live Mode, run `npm --prefix server run simulate -- --devices 1 --interval 500 --spikes 1`.
    Show canvas, Dashboard and Alerts with successful deliveries; inspect browser/server consoles.
 3. Deactivate while ingestion continues; distinguish already-queued deliveries from new alerts. Stop simulator.
@@ -266,9 +278,11 @@ Manual release gates:
 
 See [Architecture](docs/ARCHITECTURE.md), [Deployment](docs/DEPLOYMENT.md),
 [Final report](docs/FINAL_REPORT.md), [Audit report](docs/AUDIT_REPORT.md),
-[Performance report](docs/PERFORMANCE_REPORT.md), [Viva Q&A](docs/VIVA_QA.md),
-[Presentation outline](docs/PRESENTATION_OUTLINE.md), [Demo checklist](docs/DEMO_CHECKLIST.md)
-and the [five-minute demo script](docs/DEMO_SCRIPT.md).
+[Performance report](docs/PERFORMANCE_REPORT.md), [Known issues](docs/KNOWN_ISSUES.md),
+[Viva Q&A](docs/VIVA_QA.md), [Presentation outline](docs/PRESENTATION_OUTLINE.md),
+[Demo checklist](docs/DEMO_CHECKLIST.md), the [five-minute demo script](docs/DEMO_SCRIPT.md),
+the [recording guide](docs/DEMO_VIDEO_SCRIPT.md), [portfolio text](docs/PORTFOLIO_TEXT.md) and the
+[submission checklist](docs/SUBMISSION_CHECKLIST.md).
 
 ## Project structure
 
@@ -313,21 +327,24 @@ NexusFlow-Visual-IoT-Telemetry-Rule-Engine/
 │   │   └── utils/                # httpError, sanitize, mongoErrors
 │   └── test/                     # Vitest unit suites + node --test HTTP/DB suites
 └── docs/
-    ├── ARCHITECTURE.md  DEMO_SCRIPT.md
-    ├── AUDIT_REPORT.md  PERFORMANCE_REPORT.md
-    ├── DEPLOYMENT.md  FINAL_REPORT.md  VIVA_QA.md
-    └── PRESENTATION_OUTLINE.md  DEMO_CHECKLIST.md
+    ├── ARCHITECTURE.md  DEPLOYMENT.md  FINAL_REPORT.md
+    ├── AUDIT_REPORT.md  PERFORMANCE_REPORT.md  KNOWN_ISSUES.md
+    ├── DEMO_SCRIPT.md  DEMO_CHECKLIST.md  DEMO_VIDEO_SCRIPT.md
+    ├── VIVA_QA.md  PRESENTATION_OUTLINE.md  PORTFOLIO_TEXT.md
+    └── SUBMISSION_CHECKLIST.md  screenshots/ (placeholders)
 ```
 
 ## Submission gate
 
 - [x] Dependency installation, non-DB tests, client build and coverage commands pass.
-- [x] Environment examples, MIT license, fixes log, demo script and portfolio text exist.
-- [x] Dependency audit is clean at the recorded check.
+- [x] Environment examples, MIT license, audit report, demo script and portfolio text exist.
+- [x] Dependency audit is clean after the 2026-12-26 fixes (0 advisories, both packages).
+- [x] `npm run gate1` harness exists and prints one PASS/FAIL line per Phase 1 gate item.
 - [ ] Fresh Mongo-backed start, time-series creation and all DB tests pass without skips.
 - [ ] Live `scripts/e2eCheck.js` passes every step.
 - [ ] Docker stack build/start and browser save/reload/live flow are verified.
 - [ ] Actual API restart restores active graphs; inactive graphs stay inactive.
+- [ ] Mongoose 9 verified against a real MongoDB 7 (upgrade is test- and review-verified only).
 - [ ] Capture genuine screenshots/results and review full Git history for secrets.
 
 **Decision: NO-GO for full submission sign-off until unchecked gates are evidenced.**

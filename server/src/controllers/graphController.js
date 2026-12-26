@@ -23,7 +23,7 @@ export async function getGraph(req, res) {
 
 export async function updateGraph(req, res) {
   const graph = await Graph.findByIdAndUpdate(res.locals.validated.params.id, res.locals.validated.body, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
   }).lean();
   if (!graph) return res.status(404).json({ error: { message: 'Graph not found.' } });
